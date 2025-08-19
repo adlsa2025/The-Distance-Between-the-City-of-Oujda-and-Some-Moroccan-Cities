@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Distances from Oujda to Major Moroccan Cities</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        .chart-container {
+            max-width: 100%;
+            margin: 20px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .chart-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .chart-title {
+            color: white;
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .chart-subtitle {
+            color: rgba(255,255,255,0.9);
+            font-size: 1.2em;
+            font-weight: 300;
+        }
+        
+        .canvas-wrapper {
+            position: relative;
+            background: rgba(255,255,255,0.95);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: inset 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        #distanceChart {
+            max-height: 600px !important;
+        }
+        
+        .chart-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .control-button {
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            backdrop-filter: blur(5px);
+        }
+        
+        .control-button:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .control-button.active {
+            background: rgba(255,255,255,0.9);
+            color: #667eea;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-card {
+            background: rgba(255,255,255,0.15);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .stat-number {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: rgba(255,255,255,0.8);
+            font-size: 0.9em;
+        }
+        
+        @media (max-width: 768px) {
+            .chart-title {
+                font-size: 2em;
+            }
+            .chart-subtitle {
+                font-size: 1em;
+            }
+            .canvas-wrapper {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chart-container">
+        <div class="chart-header">
+            <h1 class="chart-title">🌍 Distances from Oujda</h1>
+            <p class="chart-subtitle">Explore Morocco's vast geography from the eastern gateway</p>
+        </div>
+        
+        <div class="canvas-wrapper">
+            <canvas id="distanceChart"></canvas>
+        </div>
+        
+        <div class="chart-controls">
+            <button class="control-button active" onclick="showDirectDistance()">Direct Distance</button>
+            <button class="control-button" onclick="showDrivingDistance()">Driving Route</button>
+            <button class="control-button" onclick="showComparison()">Comparison</button>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" id="closestCity">181 mi</div>
+                <div class="stat-label">Closest City (Fès)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="farthestCity">1,133 mi</div>
+                <div class="stat-label">Farthest City (Dakhla)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="avgDistance">404 mi</div>
+                <div class="stat-label">Average Distance</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const cities = [
+            { name: 'Fès', direct: 181.08, driving: 202.74 },
+            { name: 'Tétouan', direct: 204.25, driving: 297.18 },
+            { name: 'Meknès', direct: 213.86, driving: 238.14 },
+            { name: 'Ifrane', direct: 212.02, driving: 248.05 },
+            { name: 'Tangier', direct: 231.25, driving: 446.44 },
+            { name: 'Rabat', direct: 283.75, driving: 321.79 },
+            { name: 'Casablanca', direct: 333.85, driving: 381.18 },
+            { name: 'Ouarzazate', direct: 388.30, driving: 513.54 },
+            { name: 'Marrakech', direct: 409.55, driving: 527.28 },
+            { name: 'Essaouira', direct: 503.95, driving: 604.76 },
+            { name: 'Agadir', direct: 519.05, driving: 650.79 },
+            { name: 'Laayoune', direct: 845.57, driving: 1133.28 },
+            { name: 'Dakhla', direct: 1133.31, driving: 1464.30 }
+        ];
+
+        let chart;
+        let currentView = 'direct';
+
+        function initChart() {
+            const ctx = document.getElementById('distanceChart').getContext('2d');
+            
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: cities.map(city => city.name),
+                    datasets: [{
+                        label: 'Direct Distance (miles)',
+                        data: cities.map(city => city.direct),
+                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 2,
+                        borderRadius: 8,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                },
+                                color: '#333'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0,0,0,0.8)',
+                            titleColor: 'white',
+                            bodyColor: 'white',
+                            borderColor: 'rgba(102, 126, 234, 1)',
+                            borderWidth: 1,
+                            cornerRadius: 8,
+                            callbacks: {
+                                afterLabel: function(context) {
+                                    const city = cities[context.dataIndex];
+                                    if (currentView === 'direct') {
+                                        return `Driving: ${city.driving.toFixed(1)} mi`;
+                                    } else if (currentView === 'driving') {
+                                        return `Direct: ${city.direct.toFixed(1)} mi`;
+                                    }
+                                    return '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Distance (miles)',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                },
+                                color: '#333'
+                            },
+                            grid: {
+                                color: 'rgba(0,0,0,0.1)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Moroccan Cities',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                },
+                                color: '#333'
+                            },
+                            ticks: {
+                                maxRotation: 45,
+                                font: {
+                                    size: 11
+                                }
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 1000,
+                        easing: 'easeInOutQuart'
+                    }
+                }
+            });
+        }
+
+        function showDirectDistance() {
+            currentView = 'direct';
+            updateActiveButton(0);
+            chart.data.datasets[0] = {
+                label: 'Direct Distance (miles)',
+                data: cities.map(city => city.direct),
+                backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                borderColor: 'rgba(102, 126, 234, 1)',
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false,
+            };
+            chart.update();
+            updateStats('direct');
+        }
+
+        function showDrivingDistance() {
+            currentView = 'driving';
+            updateActiveButton(1);
+            chart.data.datasets[0] = {
+                label: 'Driving Distance (miles)',
+                data: cities.map(city => city.driving),
+                backgroundColor: 'rgba(118, 75, 162, 0.8)',
+                borderColor: 'rgba(118, 75, 162, 1)',
+                borderWidth: 2,
+                borderRadius: 8,
+                borderSkipped: false,
+            };
+            chart.update();
+            updateStats('driving');
+        }
+
+        function showComparison() {
+            currentView = 'comparison';
+            updateActiveButton(2);
+            chart.data.datasets = [
+                {
+                    label: 'Direct Distance (miles)',
+                    data: cities.map(city => city.direct),
+                    backgroundColor: 'rgba(102, 126, 234, 0.7)',
+                    borderColor: 'rgba(102, 126, 234, 1)',
+                    borderWidth: 2,
+                    borderRadius: 4,
+                    borderSkipped: false,
+                },
+                {
+                    label: 'Driving Distance (miles)',
+                    data: cities.map(city => city.driving),
+                    backgroundColor: 'rgba(118, 75, 162, 0.7)',
+                    borderColor: 'rgba(118, 75, 162, 1)',
+                    borderWidth: 2,
+                    borderRadius: 4,
+                    borderSkipped: false,
+                }
+            ];
+            chart.update();
+            updateStats('comparison');
+        }
+
+        function updateActiveButton(activeIndex) {
+            const buttons = document.querySelectorAll('.control-button');
+            buttons.forEach((btn, index) => {
+                if (index === activeIndex) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        function updateStats(type) {
+            let closestValue, farthestValue, avgValue;
+            
+            if (type === 'direct') {
+                const directDistances = cities.map(city => city.direct);
+                closestValue = Math.min(...directDistances);
+                farthestValue = Math.max(...directDistances);
+                avgValue = directDistances.reduce((a, b) => a + b, 0) / directDistances.length;
+            } else if (type === 'driving') {
+                const drivingDistances = cities.map(city => city.driving);
+                closestValue = Math.min(...drivingDistances);
+                farthestValue = Math.max(...drivingDistances);
+                avgValue = drivingDistances.reduce((a, b) => a + b, 0) / drivingDistances.length;
+            } else {
+                const directDistances = cities.map(city => city.direct);
+                closestValue = Math.min(...directDistances);
+                farthestValue = Math.max(...cities.map(city => city.driving));
+                avgValue = (directDistances.reduce((a, b) => a + b, 0) + cities.map(city => city.driving).reduce((a, b) => a + b, 0)) / (directDistances.length * 2);
+            }
+            
+            document.getElementById('closestCity').textContent = Math.round(closestValue) + ' mi';
+            document.getElementById('farthestCity').textContent = Math.round(farthestValue) + ' mi';
+            document.getElementById('avgDistance').textContent = Math.round(avgValue) + ' mi';
+        }
+
+        // Initialize chart when page loads
+        window.addEventListener('load', function() {
+            initChart();
+            updateStats('direct');
+        });
+    </script>
+</body>
+</html>
